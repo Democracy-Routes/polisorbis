@@ -203,8 +203,25 @@ same day.
 2. `./deploy/build-images.sh all` (stop the local stack first if it runs).
 3. `./deploy/polis.sh prod up`.
 
+## The purge that deleted the data (2026-11-02)
+
+PolisOrbis is built for a sandbox: `server/startup.sh` installs a cron job
+(`PRUNE_SCHEDULE`, default 03:00 daily) that posts to `/api/v3/prune`,
+which deletes every conversation not modified for `PRUNE_OLDER_THAN`
+seconds (default 48 hours) and the users left without conversations or
+votes. It ran here unnoticed from 29 October and removed the first
+conversations on 2 November. Since 4 November the job and the route only
+exist when `PRUNE_ENABLED=true`; `deploy/prod/compose.override.yml`,
+`deploy/local/compose.override.yml` and the generated `.env` set it to
+false, and the nginx site answers 403 on the route. Never set it to true
+on an installation whose data matters. After a server image rebuild the
+container must log "Prune job off" at start.
+
 ## Before relying on it
 
-- Backups of the `postgres` volume (none yet).
+- **Backups**: none exist yet, which is why the purge was unrecoverable.
+  A nightly `pg_dump` into the `backups` volume and a copy off the host
+  are the next thing to add.
+
 - Check that democracyroutes.com/privacy covers Polis: votes on statements
   can reveal political opinions (GDPR Art. 9).

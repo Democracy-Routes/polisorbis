@@ -467,12 +467,17 @@ helpersInitialized.then(
             handle_GET_conversationsRecentlyStarted
         );
 
-        app.post(
-            "/api/v3/prune",
-            moveToBody,
-            want("max-age", getInt, assignToP, 172800),
-            handle_POST_prune
-        );
+        // The sandbox purge route: deletes conversations and users older than
+        // max-age. Unauthenticated by upstream design (called by the cron job
+        // inside the container), so it only exists when the purge is enabled.
+        if (process.env.PRUNE_ENABLED === "true") {
+            app.post(
+                "/api/v3/prune",
+                moveToBody,
+                want("max-age", getInt, assignToP, 172800),
+                handle_POST_prune
+            );
+        }
 
         app.get(
             "/api/v3/conversations/recent_activity",

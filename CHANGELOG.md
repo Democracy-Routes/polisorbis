@@ -4,6 +4,7 @@ Citizen-polis-orbis: newest first. The PolisOrbis changelog this
 repository started from is at the bottom.
 
 ## 2026-11-04
+- **Data loss found and stopped.** PolisOrbis 1.4+ ships a sandbox purge: a cron job in the server container that every night at 03:00 deletes every conversation not modified for 48 hours and the users left without one. It was active on polis.democracyroutes.com from the first day; the conversations of 29 to 31 October were deleted on 2 November. The job and its unauthenticated route `POST /api/v3/prune` now exist only when `PRUNE_ENABLED=true`; both stacks set it to false, the generated `.env` too, and the nginx site blocks the route as well. No backups existed, the data is not recoverable.
 - Sign-in fix: the forms and the account scripts trim and lowercase the email before hashing it. Phone keyboards capitalise the first letter of the email field, which produced a different hash and "unknown user". The email fields are now `type=email` with autocapitalisation off.
 - One repository: deployment (`deploy/`), documentation (`docs/`), the agent
   brief and this changelog moved into the code repository. `deploy/polis.sh`

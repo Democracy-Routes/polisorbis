@@ -48,6 +48,9 @@ the lineage and licence sections at the end.
 - **Built-in privacy and terms pages** (English, Italian) filled from the
   operator variables, so an installation works standalone.
 - **No requests to third parties** from any page; fonts are self-hosted.
+- **PolisOrbis's sandbox purge is off**: upstream deletes conversations
+  after 48 hours by default; here the job and its route only exist when
+  `PRUNE_ENABLED=true`.
 - **A self-hosting kit**: one script to run the local or the production
   stack with a memory cap on every container, one to build the images,
   one to apply database changes, scripts for team accounts and API keys,

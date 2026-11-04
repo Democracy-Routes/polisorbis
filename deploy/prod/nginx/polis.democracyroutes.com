@@ -18,6 +18,11 @@ server {
     location ~ ^/createuser(/.*)?$ {
         return 302 https://$host/signin;
     }
+    # PolisOrbis's purge route (deletes conversations and users). The fork does
+    # not register it unless PRUNE_ENABLED=true; blocked here as well.
+    location = /api/v3/prune {
+        return 403;
+    }
 
     location / {
         proxy_pass http://127.0.0.1:8192;

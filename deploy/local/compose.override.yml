@@ -14,6 +14,9 @@ services:
     # upstream's nginx-proxy (TLS with a published snakeoil cert) is not run.
     ports:
       - "127.0.0.1:8190:5000"
+    environment:
+      # PolisOrbis's sandbox purge (deletes conversations after 48 h): never here.
+      - PRUNE_ENABLED=false
 
   math:
     image: registry.gitlab.com/copernicani/polisorbis/codebase/math:1.5.0

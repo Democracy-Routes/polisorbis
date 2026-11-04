@@ -4,6 +4,8 @@ Dates are absolute. Add to the top.
 
 ## Open
 
+- **Database backups** for polis.democracyroutes.com: nightly `pg_dump`
+  into the `backups` volume plus a copy off the host; retention to decide.
 - **Polis statement length limit** to pass to Citizens for seed generation.
 - **Results back into Citizens**: format and timing, once Citizens tranche 3
   exists.
@@ -16,6 +18,11 @@ Dates are absolute. Add to the top.
 
 ## Taken
 
+- 2026-11-04, found by the agent: PolisOrbis's sandbox purge (cron in the
+  server container, conversations deleted after 48 hours without changes)
+  was active on the public instance and deleted the October conversations
+  on 2 November. **Off for good** behind `PRUNE_ENABLED`, route blocked in
+  nginx too. Recorded in `docs/production.md`.
 - 2026-11-04, owner: **one repository, named Citizen-polis-orbis**, at
   github.com/Democracy-Routes/polisorbis, default branch `main`. The
   deployment (`deploy/`), the documentation (`docs/`) and the agent brief

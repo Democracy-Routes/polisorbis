@@ -66,6 +66,8 @@ AKISMET_ANTISPAM_API_KEY=
 MAXMIND_LICENSEKEY=
 MAXMIND_USERID=
 P_OPENID_ENABLED=false
+# PolisOrbis sandbox purge (deletes conversations older than 48 h): off.
+PRUNE_ENABLED=false
 # AI statement drafting: off until base URL and model are set. Any
 # OpenAI-compatible chat API; see docs/production.md "AI drafting".
 AI_PROVIDER_BASE_URL=

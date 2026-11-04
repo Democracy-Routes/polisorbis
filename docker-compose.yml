@@ -25,6 +25,7 @@ services:
     env_file:
       - ${SERVER_ENV_FILE:-.env}
     environment:
+      - PRUNE_ENABLED=${PRUNE_ENABLED:-false}
       - PRUNE_OLDER_THAN=${PRUNE_OLDER_THAN:-172800}
       - PRUNE_SCHEDULE=${PRUNE_SCHEDULE:-0 3 * * *}
     image: registry.gitlab.com/copernicani/polisorbis/codebase/server:dev
