@@ -1,0 +1,38 @@
+# SPDX-FileCopyrightText: 2026 Philip <philip@decentsoftwa.re>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# polis.democracyroutes.com on the shared host (see docs/host.md and
+# docs/production.md). Layered on docker-compose.yml by
+# deploy/polis.sh prod. Our images (deploy/build-images.sh), memory caps,
+# restart after a reboot, and the server on 127.0.0.1:8192 for the host nginx.
+
+services:
+  server:
+    image: citizens-polis/server:1.5.0-dr1
+    restart: unless-stopped
+    mem_limit: 512m
+    memswap_limit: 512m
+    ports:
+      - "127.0.0.1:8192:5000"
+
+  math:
+    image: registry.gitlab.com/copernicani/polisorbis/codebase/math:1.5.0
+    restart: unless-stopped
+    mem_limit: 768m
+    memswap_limit: 768m
+    environment:
+      # deps.edn's top-level :jvm-opts is not applied by the clojure CLI, so
+      # the JVM sizes its heap from the container limit.
+      - JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=60
+
+  postgres:
+    image: registry.gitlab.com/copernicani/polisorbis/codebase/postgres:1.5.0
+    restart: unless-stopped
+    mem_limit: 256m
+    memswap_limit: 256m
+
+  file-server:
+    image: citizens-polis/file-server:1.5.0-dr1
+    restart: unless-stopped
+    mem_limit: 128m
+    memswap_limit: 128m

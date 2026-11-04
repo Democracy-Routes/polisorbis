@@ -1,0 +1,36 @@
+# SPDX-FileCopyrightText: 2026 Philip <philip@decentsoftwa.re>
+# SPDX-License-Identifier: AGPL-3.0-or-later
+#
+# Local development PolisOrbis on the shared host (see docs/host.md).
+# Layered on docker-compose.yml by deploy/polis.sh local.
+# Pins the 1.5.0 images (server and file-server are our builds) and caps the memory of every container.
+
+services:
+  server:
+    image: citizens-polis/server:1.5.0-dr1
+    mem_limit: 512m
+    memswap_limit: 512m
+    # The server serves the API and proxies the clients from file-server, so
+    # upstream's nginx-proxy (TLS with a published snakeoil cert) is not run.
+    ports:
+      - "127.0.0.1:8190:5000"
+
+  math:
+    image: registry.gitlab.com/copernicani/polisorbis/codebase/math:1.5.0
+    mem_limit: 768m
+    memswap_limit: 768m
+    environment:
+      # deps.edn's top-level :jvm-opts is not applied by the clojure CLI, so
+      # the JVM sizes its heap from the container limit.
+      - JAVA_TOOL_OPTIONS=-XX:MaxRAMPercentage=60
+
+  postgres:
+    image: registry.gitlab.com/copernicani/polisorbis/codebase/postgres:1.5.0
+    restart: "no"
+    mem_limit: 256m
+    memswap_limit: 256m
+
+  file-server:
+    image: citizens-polis/file-server:1.5.0-dr1
+    mem_limit: 128m
+    memswap_limit: 128m

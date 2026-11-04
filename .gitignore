@@ -2,3 +2,10 @@
 prod.env
 .vscode/settings.json
 build/
+
+# secrets and local state of the deployment (deploy/polis.sh writes them)
+.env.*
+deploy/*/.env
+*.local
+.orca/drops/*
+!.orca/drops/.gitkeep
