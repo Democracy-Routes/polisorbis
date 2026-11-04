@@ -49,9 +49,10 @@ Sign-up only works from the host itself. In a terminal on the host:
 ```
 
 It asks for name, email and password and posts them to 127.0.0.1:8192.
-Like PolisOrbis's own forms it stores `md5(email as typed)@dummy.net`, not
-the address: sign in with the email typed exactly the same way, case
-included. Polis cannot email anyone, by design.
+Like PolisOrbis's own forms it stores `md5(email, trimmed and lowercased)@dummy.net`, not
+the address; capitals and spaces around it do not matter (since 2026-11-04;
+before, a phone keyboard's capital first letter made sign-in fail). Polis
+cannot email anyone, by design.
 
 There is no outgoing email, so the admin page's reset form cannot work.
 Change a password on the host with `./deploy/prod/reset-password.sh`.

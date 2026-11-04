@@ -22,7 +22,7 @@ class Createuser extends React.Component {
 
     handleLoginClicked(e) {
         e.preventDefault()
-        const hash = crypto.createHash('md5').update(this.email.value).digest('hex');
+        const hash = crypto.createHash('md5').update(this.email.value.trim().toLowerCase()).digest('hex');
         const attrs = {
             hname: 'Anonymous',
             email: `${hash}@dummy.net`,
@@ -85,6 +85,9 @@ class Createuser extends React.Component {
                             }}
                             placeholder="nickname"
                             type="text"
+                            autoCapitalize="none"
+                            autoCorrect="off"
+                            spellCheck={false}
                         />
                     </Box>
                     <Box sx={{ my: [2] }}>

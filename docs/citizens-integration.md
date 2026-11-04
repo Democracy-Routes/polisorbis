@@ -215,7 +215,7 @@ route table in `server/app.ts`.
   back for `.<hostname:port>` and is dropped. In production set
   `DOMAIN_OVERRIDE` to the public hostname.
 - PolisOrbis's admin forms never send the email: sign-up and sign-in post
-  `md5(email as typed)@dummy.net` (`client-admin/src/components/landers/`
+  `md5(email, trimmed and lowercased)@dummy.net` (`client-admin/src/components/landers/`
   `signin.js`, `createuser.js`). An API client must do the same, or its
   account cannot sign in from the website.
 - `POST /api/v3/conversations` (JSON `topic`, `description`, `is_active`,

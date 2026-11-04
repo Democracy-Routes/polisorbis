@@ -11,7 +11,7 @@
 #   ./deploy/prod/create-apikey.sh <email>
 #   POLIS_ENV=local ./deploy/prod/create-apikey.sh <email>   # local stack
 #
-# The account is found by md5(email as typed)@dummy.net, the form PolisOrbis
+# The account is found by md5(email, trimmed and lowercased)@dummy.net, the form PolisOrbis
 # stores (see create-account.sh); if several user rows share the email, the
 # lowest uid that has a password is used. The key has the shape PolisOrbis's own
 # (commented-out) generator used: "pkey_" + 17 token characters, which fits
@@ -25,7 +25,7 @@ dbname=polis
 
 email="${1:-}"
 if [ -z "$email" ]; then printf 'Email of the account: '; read -r email; fi
-dummy="$(printf '%s' "$email" | md5sum | cut -d' ' -f1)@dummy.net"
+dummy="$(printf '%s' "$email" | tr -d '[:space:]' | tr 'A-Z' 'a-z' | md5sum | cut -d' ' -f1)@dummy.net"
 
 key=$(docker exec -i "$server" node -e '
 const crypto = require("crypto");

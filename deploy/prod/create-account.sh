@@ -7,8 +7,8 @@
 # Run it on the host, in a terminal: ./deploy/prod/create-account.sh
 #
 # Like PolisOrbis's own sign-up form (client-admin landers/createuser.js), it
-# stores md5(email as typed)@dummy.net, never the address itself; the sign-in
-# form hashes the same way, so the email must be typed identically there.
+# stores md5(email, trimmed and lowercased)@dummy.net, never the address
+# itself; the sign-in form hashes the same way.
 set -eu
 
 printf 'Name: '; read -r name
@@ -17,7 +17,7 @@ stty -echo; printf 'Password (8+ characters): '; read -r password; stty echo; ec
 
 body=$(NAME="$name" EMAIL="$email" PASSWORD="$password" python3 -c '
 import hashlib, json, os
-dummy = hashlib.md5(os.environ["EMAIL"].encode()).hexdigest() + "@dummy.net"
+dummy = hashlib.md5(os.environ["EMAIL"].strip().lower().encode()).hexdigest() + "@dummy.net"
 print(json.dumps({"hname": os.environ["NAME"], "email": dummy,
                   "password": os.environ["PASSWORD"], "gatekeeperTosPrivacy": True}))')
 

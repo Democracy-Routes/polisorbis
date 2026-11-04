@@ -7,7 +7,7 @@
 # in a terminal: ./deploy/prod/reset-password.sh
 # The password is hashed with Polis's own bcryptjs (cost 12, as in
 # server/src/auth/password.ts) and never appears in a command line. The
-# account is found by md5(email as typed)@dummy.net, the form PolisOrbis
+# account is found by md5(email, trimmed and lowercased)@dummy.net, the form PolisOrbis
 # stores (see create-account.sh).
 set -eu
 
@@ -20,7 +20,7 @@ printf 'Again: '; read -r again; stty echo; echo
 if [ "$password" != "$again" ]; then echo "The passwords differ." >&2; exit 1; fi
 if [ "${#password}" -lt 8 ]; then echo "At least 8 characters." >&2; exit 1; fi
 
-dummy="$(printf '%s' "$email" | md5sum | cut -d' ' -f1)@dummy.net"
+dummy="$(printf '%s' "$email" | tr -d '[:space:]' | tr 'A-Z' 'a-z' | md5sum | cut -d' ' -f1)@dummy.net"
 
 hash=$(printf '%s' "$password" | docker exec -i "$server" node -e '
 let p = ""; process.stdin.on("data", (d) => (p += d)).on("end", () =>

@@ -4,6 +4,7 @@ Citizen-polis-orbis: newest first. The PolisOrbis changelog this
 repository started from is at the bottom.
 
 ## 2026-11-04
+- Sign-in fix: the forms and the account scripts trim and lowercase the email before hashing it. Phone keyboards capitalise the first letter of the email field, which produced a different hash and "unknown user". The email fields are now `type=email` with autocapitalisation off.
 - One repository: deployment (`deploy/`), documentation (`docs/`), the agent
   brief and this changelog moved into the code repository. `deploy/polis.sh`
   and `deploy/build-images.sh` run from the repository root. Default branch

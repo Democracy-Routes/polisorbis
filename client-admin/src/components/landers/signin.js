@@ -44,7 +44,7 @@ class SignIn extends React.Component {
 
     handleLoginClicked(e) {
         e.preventDefault()
-        const hash = crypto.createHash('md5').update(this.email.value).digest('hex');
+        const hash = crypto.createHash('md5').update(this.email.value.trim().toLowerCase()).digest('hex');
         const attrs = {
             email: `${hash}@dummy.net`,
             password: this.password.value
@@ -103,7 +103,12 @@ class SignIn extends React.Component {
                                 id="signinEmailInput"
                                 ref={(c) => (this.email = c)}
                                 placeholder="you@example.org"
-                                type="text"
+                                type="email"
+                                inputMode="email"
+                                autoComplete="email"
+                                autoCapitalize="none"
+                                autoCorrect="off"
+                                spellCheck={false}
                             />
                         </Box>
                         <Box sx={{ my: [2] }}>
