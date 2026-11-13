@@ -3,6 +3,9 @@
 Citizen-polis-orbis: newest first. The PolisOrbis changelog this
 repository started from is at the bottom.
 
+## 2026-11-13
+- Swipe voting on phones redesigned: a card deck (two decorative slivers, the next statement is not prefetched), Agree/Disagree stamps and a tint that grow with the drag, the card pivots the way the finger pulls it, a fling exits faster, the old card no longer snaps back to the centre before the next one appears, the buttons use the same exit animation, and no second vote can be sent while a card is leaving.
+
 ## 2026-11-04
 - **Data loss found and stopped.** PolisOrbis 1.4+ ships a sandbox purge: a cron job in the server container that every night at 03:00 deletes every conversation not modified for 48 hours and the users left without one. It was active on polis.democracyroutes.com from the first day; the conversations of 29 to 31 October were deleted on 2 November. The job and its unauthenticated route `POST /api/v3/prune` now exist only when `PRUNE_ENABLED=true`; both stacks set it to false, the generated `.env` too, and the nginx site blocks the route as well. No backups existed, the data is not recoverable.
 - Sign-in fix: the forms and the account scripts trim and lowercase the email before hashing it. Phone keyboards capitalise the first letter of the email field, which produced a different hash and "unknown user". The email fields are now `type=email` with autocapitalisation off.

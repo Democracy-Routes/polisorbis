@@ -50,25 +50,106 @@ module.exports = Handlebones.ModelView.extend({
     "click #back_home_button": "backHomeClicked",
   },
   // App mode (phones): swipe right to agree, left to disagree. The gesture
-  // only moves the card and then calls the same handlers as the buttons.
-  // A first-time hint (CSS nudge + caption) shows until the first vote.
+  // moves the card through three custom properties (--swipe-x, --swipe-r,
+  // --swipe-p: progress to the vote threshold); the CSS draws the tint and
+  // the Agree/Disagree stamps from them. A vote, by swipe or by button,
+  // sends the card off screen (flyOut) and the next render deals the new
+  // card in; two decorative slivers under the card make the deck. A
+  // first-time hint (CSS nudge + caption) shows until the first vote.
   swipeHintSeen: function() {
     try { return window.localStorage.getItem("polisSwipeHintSeen") === "1"; } catch (e) { return true; }
   },
   markSwipeHintSeen: function() {
     try { window.localStorage.setItem("polisSwipeHintSeen", "1"); } catch (e) { /* private mode */ }
   },
+  isAppMode: function() {
+    return document.body.classList.contains("appMode");
+  },
+  // True from the moment a card is sent away until the next render: no
+  // second gesture can vote on the same statement meanwhile.
+  cardBusy: false,
+  swipeVars: ["--swipe-x", "--swipe-r", "--swipe-p", "--swipe-out-ms"],
+  clearSwipeVars: function(el) {
+    for (var i = 0; i < this.swipeVars.length; i++) { el.style.removeProperty(this.swipeVars[i]); }
+  },
+  // dir +1: off to the right, -1: to the left, 0: drop (pass). velocity in
+  // px/ms shortens the exit. The element is not reset afterwards: the next
+  // render replaces it.
+  flyOut: function(dir, velocity) {
+    var el = this.$("#comment_shower")[0];
+    if (!el) return;
+    if (el.classList.contains("swipeOut") || el.classList.contains("swipeDrop")) return;
+    this.cardBusy = true;
+    el.classList.remove("swipeHint", "swiping", "swipeBack");
+    if (dir === 0) {
+      el.classList.add("swipeDrop");
+    } else {
+      var width = el.offsetWidth || 1;
+      var ms = Math.max(160, Math.min(360, Math.round(360 - (velocity || 0) * 120)));
+      el.style.setProperty("--swipe-out-ms", ms + "ms");
+      el.style.setProperty("--swipe-x", (dir * (window.innerWidth + width)) + "px");
+      el.style.setProperty("--swipe-r", (dir * 18) + "deg");
+      el.style.setProperty("--swipe-p", "1");
+      el.classList.toggle("swipeRight", dir > 0);
+      el.classList.toggle("swipeLeft", dir < 0);
+      el.classList.add("swipeOut");
+    }
+    this.el.classList.add("dealing");
+  },
+  // The card comes back (the vote failed).
+  restoreCard: function() {
+    var el = this.$("#comment_shower")[0];
+    this.cardBusy = false;
+    this.el.classList.remove("dealing");
+    if (!el) return;
+    el.classList.remove("swipeOut", "swipeDrop", "swiping", "swipeRight", "swipeLeft", "dealIn");
+    this.clearSwipeVars(el);
+    el.classList.add("swipeBack");
+    setTimeout(function() { el.classList.remove("swipeBack"); }, 340);
+  },
+  // After the render that follows a vote: the new card deals in.
+  afterCardRender: function() {
+    if (!this.cardBusy) return;
+    this.cardBusy = false;
+    this.el.classList.remove("dealing");
+    var el = this.$("#comment_shower")[0];
+    if (!el || !this.isAppMode()) return;
+    el.classList.add("dealIn");
+    var done = function() { el.classList.remove("dealIn"); el.removeEventListener("animationend", done); };
+    el.addEventListener("animationend", done);
+    setTimeout(done, 400);
+  },
   setupSwipe: function() {
     var that = this;
-    var card = null, startX = 0, startY = 0, dx = 0, dy = 0, dragging = false, canceled = false, width = 1, t0 = 0;
+    var card = null, startX = 0, startY = 0, dx = 0, dy = 0, dragging = false, canceled = false;
+    var width = 1, t0 = 0, grabTop = true, buzzed = false, raf = 0;
+    function paint() {
+      raf = 0;
+      if (!card) return;
+      var p = Math.min(1, Math.abs(dx) / (width * 0.35));
+      // The card pivots the way the finger pulls it: grabbed near the
+      // top it tilts with the drag, grabbed near the bottom against it.
+      var r = (dx / width) * 14 * (grabTop ? 1 : -1);
+      card.style.setProperty("--swipe-x", dx + "px");
+      card.style.setProperty("--swipe-r", r.toFixed(2) + "deg");
+      card.style.setProperty("--swipe-p", p.toFixed(3));
+      card.classList.toggle("swipeRight", dx > 0);
+      card.classList.toggle("swipeLeft", dx < 0);
+      if (p >= 1 && !buzzed) {
+        buzzed = true;
+        try { if (navigator.vibrate) { navigator.vibrate(8); } } catch (e) { /* not on this device */ }
+      }
+    }
     this.$el.on("pointerdown", "#comment_shower", function(e) {
-      if (!document.body.classList.contains("appMode")) return;
+      if (!that.isAppMode() || that.cardBusy) return;
       if (!that.$("#agreeButton").length) return;
       if ($(e.target).closest("button, a, input, textarea, select").length) return;
       card = e.currentTarget;
+      var box = card.getBoundingClientRect();
+      grabTop = e.clientY < box.top + box.height / 2;
       startX = e.clientX; startY = e.clientY; dx = 0; dy = 0;
-      dragging = false; canceled = false; width = card.offsetWidth || 1; t0 = Date.now();
-      card.classList.remove("swipeHint");
+      dragging = false; canceled = false; buzzed = false; width = box.width || 1; t0 = Date.now();
+      card.classList.remove("swipeHint", "swipeBack");
     });
     $(document).on("pointermove.polisSwipe", function(e) {
       if (!card || canceled) return;
@@ -80,31 +161,25 @@ module.exports = Handlebones.ModelView.extend({
         card.classList.add("swiping");
       }
       e.preventDefault();
-      card.style.transform = "translateX(" + dx + "px) rotate(" + (dx / 20) + "deg)";
-      card.classList.toggle("swipeRight", dx > 40);
-      card.classList.toggle("swipeLeft", dx < -40);
+      if (!raf) { raf = window.requestAnimationFrame(paint); }
     });
     $(document).on("pointerup.polisSwipe pointercancel.polisSwipe", function() {
       if (!card) return;
       var el = card; card = null;
+      if (raf) { window.cancelAnimationFrame(raf); raf = 0; }
       el.classList.remove("swiping");
       if (!dragging) return;
       dragging = false;
-      var fast = Math.abs(dx) / Math.max(1, Date.now() - t0) > 0.6;
-      if (Math.abs(dx) > width * 0.35 || (fast && Math.abs(dx) > 60)) {
+      var velocity = Math.abs(dx) / Math.max(1, Date.now() - t0);
+      if (Math.abs(dx) >= width * 0.35 || (velocity > 0.6 && Math.abs(dx) > 60)) {
         var dir = dx > 0 ? 1 : -1;
-        el.classList.add("swipeOut");
-        el.style.transform = "translateX(" + (dir * width * 1.3) + "px) rotate(" + (dir * 12) + "deg)";
-        setTimeout(function() {
-          el.style.transform = "";
-          el.classList.remove("swipeOut", "swipeRight", "swipeLeft");
-          if (dir > 0) { that.participantAgreed(); } else { that.participantDisagreed(); }
-        }, 180);
+        that.flyOut(dir, velocity);
+        if (dir > 0) { that.participantAgreed(); } else { that.participantDisagreed(); }
       } else {
-        el.classList.add("swipeBack");
-        el.style.transform = "";
         el.classList.remove("swipeRight", "swipeLeft");
-        setTimeout(function() { el.classList.remove("swipeBack"); }, 220);
+        that.clearSwipeVars(el);
+        el.classList.add("swipeBack");
+        setTimeout(function() { el.classList.remove("swipeBack"); }, 340);
       }
     });
   },
@@ -354,12 +429,13 @@ module.exports = Handlebones.ModelView.extend({
 
   animateOut: function() {
     // Animating opacity directly instead of jQuery's fadeOut because we don't want display:none at the end.
-    this.$el.children().children().animate({
+    // The swipe stamps keep their CSS opacity.
+    this.$el.children().children().not(".swipeStamp").animate({
       opacity: 0
     }, 200);
   },
   animateIn: function() {
-    this.$el.children().children().animate({
+    this.$el.children().children().not(".swipeStamp").animate({
       opacity: 1
     }, 200);
   },
@@ -459,7 +535,7 @@ module.exports = Handlebones.ModelView.extend({
     }
 
     function onFail(err) {
-      this.animateIn();
+      if (that.isAppMode()) { that.restoreCard(); } else { this.animateIn(); }
       console.error(err);
 
       if (!Utils.cookiesEnabled()) {
@@ -559,7 +635,12 @@ module.exports = Handlebones.ModelView.extend({
     }
 
     this.onButtonClicked = function() {
-      this.animateOut();
+      if (that.isAppMode()) {
+        var t = this.mostRecentVoteType;
+        that.flyOut(t === "pass" ? 0 : (t === "disagree" ? -1 : 1), 0);
+      } else {
+        this.animateOut();
+      }
     };
     this.starBtn = function(e) {
       var starred = !that.model.get("starred");
@@ -710,6 +791,7 @@ module.exports = Handlebones.ModelView.extend({
     };
 
     pollForComments(options.firstCommentPromise); // call immediately using a promise for the first comment (latency reduction hack)
+    this.listenTo(this, "render", this.afterCardRender);
     this.listenTo(this, "rendered", function() {
       // this.$("#agreeButton").tooltip({
       //   title: "This comment represents my opinion",

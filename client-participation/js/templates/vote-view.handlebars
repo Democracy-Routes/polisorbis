@@ -353,6 +353,9 @@
         {{s.pass}}
       </button>
     </div>
+    {{!-- App mode: the stamps that show while the card is dragged (CSS). --}}
+    <span class="swipeStamp swipeStamp--agree" aria-hidden="true">{{s.agree}}</span>
+    <span class="swipeStamp swipeStamp--disagree" aria-hidden="true">{{s.disagree}}</span>
 
     {{#if showImportantCheckbox}}
     <div style="text-align: center; margin-bottom: 20px">

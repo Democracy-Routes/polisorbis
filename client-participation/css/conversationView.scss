@@ -1324,18 +1324,96 @@ body.appMode {
 }
 
 /* ---------------- Swipe to vote (app mode) ---------------- */
-.swipeCaption { display: none; }
+/* vote-view.js sets --swipe-x (px), --swipe-r (deg) and --swipe-p (0..1,
+   progress to the vote threshold) on #comment_shower while it is dragged,
+   and --swipe-out-ms for the exit. The tint and the stamps follow --swipe-p.
+   Two slivers under the card (pseudo-elements of the view's wrapper) make
+   the deck; .dealing on the wrapper lifts the first one while a card leaves. */
+.swipeCaption, .swipeStamp { display: none; }
 body.appMode {
+  #readReactView > .custom_gutter.lightPanel > div {
+    position: relative;
+    &::before, &::after {
+      content: "";
+      position: absolute;
+      inset: 4px 0 8px;
+      background-color: $surface;
+      border: 1px solid $border;
+      border-radius: $radius;
+      z-index: 0;
+      pointer-events: none;
+      transform-origin: 50% 100%; /* scaled from the bottom edge: the slivers peek out under the card */
+      transition: transform 220ms cubic-bezier(.2,.8,.2,1);
+    }
+    &::before { transform: translateY(4px) scale(.965); }
+    &::after { transform: translateY(8px) scale(.93); }
+    &.dealing::before { transform: translateY(0) scale(1); }
+    &.dealing::after { transform: translateY(4px) scale(.965); }
+  }
   #comment_shower {
+    position: relative;
+    z-index: 1;
     touch-action: pan-y;
     will-change: transform;
-    transition: transform 220ms cubic-bezier(.2,.8,.2,1), box-shadow 120ms;
-    &.swiping { transition: box-shadow 120ms; }
-    &.swipeOut { transition: transform 180ms ease-in; }
-    &.swipeRight { box-shadow: inset 0 0 0 3px rgba(21, 128, 61, 0.55), 0 8px 24px rgba(15, 23, 42, 0.12); }
-    &.swipeLeft { box-shadow: inset 0 0 0 3px rgba(185, 28, 28, 0.55), 0 8px 24px rgba(15, 23, 42, 0.12); }
+    transform: translateX(var(--swipe-x, 0px)) rotate(var(--swipe-r, 0deg));
+    transition: transform 260ms cubic-bezier(.2,.8,.2,1), opacity 200ms;
+    &.swiping { transition: none; }
+    &.swipeBack { transition: transform 320ms cubic-bezier(.34,1.56,.64,1); }
+    &.swipeOut {
+      transition: transform var(--swipe-out-ms, 220ms) cubic-bezier(.4,0,1,1), opacity var(--swipe-out-ms, 220ms) ease-in;
+      opacity: .6;
+    }
+    &.swipeDrop { animation: swipeDrop 200ms ease-in 1 forwards; }
+    &.dealIn { animation: dealIn 220ms cubic-bezier(.2,.8,.2,1) 1; }
     &.swipeHint { animation: swipeNudge 1100ms ease-in-out 700ms 1; }
+    /* The tint: green towards agree, red towards disagree. */
+    &::after {
+      content: "";
+      position: absolute;
+      inset: 0;
+      border-radius: inherit;
+      pointer-events: none;
+      opacity: 0;
+      z-index: 2;
+      transition: opacity 120ms;
+    }
+    &.swiping::after { transition: none; }
+    &.swipeRight::after { background-color: $agree-bg; opacity: calc(var(--swipe-p, 0) * .55); }
+    &.swipeLeft::after { background-color: $disagree-bg; opacity: calc(var(--swipe-p, 0) * .55); }
   }
+  .swipeStamp {
+    display: block;
+    position: absolute;
+    top: 18px;
+    z-index: 3;
+    padding: 4px 10px;
+    border: 3px solid;
+    border-radius: 8px;
+    font-family: $sans-font;
+    font-size: 22px;
+    font-weight: 700;
+    line-height: 1.2;
+    letter-spacing: .06em;
+    text-transform: uppercase;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 120ms, transform 120ms;
+    &--agree { left: 18px; color: $agree-text; border-color: $agree-text; transform: rotate(-14deg) scale(.9); }
+    &--disagree { right: 18px; color: $disagree-text; border-color: $disagree-text; transform: rotate(14deg) scale(.9); }
+  }
+  [dir="rtl"] .swipeStamp--agree { left: auto; right: 18px; }
+  [dir="rtl"] .swipeStamp--disagree { right: auto; left: 18px; }
+  .swiping .swipeStamp { transition: none; }
+  .swipeRight .swipeStamp--agree {
+    opacity: calc(var(--swipe-p, 0) * 1.1);
+    transform: rotate(-14deg) scale(calc(.9 + var(--swipe-p, 0) * .1));
+  }
+  .swipeLeft .swipeStamp--disagree {
+    opacity: calc(var(--swipe-p, 0) * 1.1);
+    transform: rotate(14deg) scale(calc(.9 + var(--swipe-p, 0) * .1));
+  }
+  .swipeHint .swipeStamp--agree { animation: stampBlinkAgree 1100ms ease-in-out 700ms 1; }
+  .swipeHint .swipeStamp--disagree { animation: stampBlinkDisagree 1100ms ease-in-out 700ms 1; }
   .swipeCaption {
     display: block;
     text-align: center;
@@ -1347,17 +1425,43 @@ body.appMode {
 }
 @keyframes swipeNudge {
   0% { transform: translateX(0) rotate(0); }
-  22% { transform: translateX(26px) rotate(1.3deg); box-shadow: inset 0 0 0 3px rgba(21, 128, 61, 0.45); }
+  22% { transform: translateX(26px) rotate(1.3deg); }
   44% { transform: translateX(0) rotate(0); }
-  66% { transform: translateX(-26px) rotate(-1.3deg); box-shadow: inset 0 0 0 3px rgba(185, 28, 28, 0.45); }
+  66% { transform: translateX(-26px) rotate(-1.3deg); }
   100% { transform: translateX(0) rotate(0); }
+}
+@keyframes stampBlinkAgree {
+  0%, 6% { opacity: 0; }
+  22% { opacity: .9; }
+  40%, 100% { opacity: 0; }
+}
+@keyframes stampBlinkDisagree {
+  0%, 50% { opacity: 0; }
+  66% { opacity: .9; }
+  84%, 100% { opacity: 0; }
+}
+@keyframes dealIn {
+  from { transform: translateY(10px) scale(.965); opacity: .6; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
+}
+@keyframes swipeDrop {
+  to { transform: translateY(28px); opacity: 0; }
 }
 @keyframes swipeCaptionFade {
   0%, 80% { opacity: 1; }
   100% { opacity: 0; }
 }
 @media (prefers-reduced-motion: reduce) {
-  body.appMode #comment_shower { transition: none; animation: none !important; }
-  body.appMode #comment_shower.swiping { transition: none; }
+  body.appMode #comment_shower {
+    transform: translateX(var(--swipe-x, 0px)) rotate(0deg);
+    transition: opacity 120ms;
+    animation: none !important;
+  }
+  body.appMode #comment_shower.swipeOut, body.appMode #comment_shower.swipeDrop { transform: none; opacity: 0; }
+  body.appMode #comment_shower.swipeBack { transition: none; }
+  body.appMode #readReactView > .custom_gutter.lightPanel > div::before,
+  body.appMode #readReactView > .custom_gutter.lightPanel > div::after { transition: none; }
+  body.appMode .swipeStamp { animation: none !important; transition: none; }
+  body.appMode .swipeStamp--agree, body.appMode .swipeStamp--disagree { transform: none; }
   body.appMode .swipeCaption { animation: none; }
 }
