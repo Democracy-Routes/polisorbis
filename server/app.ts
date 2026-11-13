@@ -145,6 +145,7 @@ helpersInitialized.then(
             handle_POST_comments,
             handle_POST_comments_bulk,
             handle_POST_citizens_import,
+            handle_GET_citizens_ping,
             handle_GET_listed_conversations,
             handle_GET_ai_status,
             handle_POST_ai_draft_statements,
@@ -797,6 +798,13 @@ helpersInitialized.then(
             "/api/v3/citizens/import",
             auth(assignToP),
             handle_POST_citizens_import
+        );
+
+        // Citizens' "Test connection": who the key belongs to (routes/citizensPing.ts).
+        app.get(
+            "/api/v3/citizens/ping",
+            auth(assignToP),
+            handle_GET_citizens_ping
         );
 
         // Open conversations an organizer chose to show on the home page (routes/listedConversations.ts).

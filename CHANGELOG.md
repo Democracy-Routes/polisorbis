@@ -4,6 +4,7 @@ Citizen-polis-orbis: newest first. The PolisOrbis changelog this
 repository started from is at the bottom.
 
 ## 2026-11-13
+- `GET /api/v3/citizens/ping`, same `Authorization: Bearer <api key>` as the import: answers the key's owner e-mail and the instance URL. It is what Citizens' Settings "Test connection" calls (Citizens 0.9, tranche 3c).
 - Swipe voting on phones redesigned: a card deck (two decorative slivers, the next statement is not prefetched), Agree/Disagree stamps and a tint that grow with the drag, the card pivots the way the finger pulls it, a fling exits faster, the old card no longer snaps back to the centre before the next one appears, the buttons use the same exit animation, and no second vote can be sent while a card is leaving.
 
 ## 2026-11-04

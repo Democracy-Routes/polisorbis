@@ -171,6 +171,17 @@ Rules:
 - What Citizens should store per assembly: `conversation_id`, `url`,
   `moderation_url`, `report_url`, the time, and the `tid` per statement.
 
+## The ping (Polis side, done 2026-11-13)
+
+`GET https://polis.democracyroutes.com/api/v3/citizens/ping`, same header
+`Authorization: Bearer <api key>`. Response 200 `{"ok": true, "owner_email":
+"…", "instance": "https://polis.democracyroutes.com"}`; 401 without a key, 403
+with a wrong one. Citizens' Settings "Test connection" calls it and shows the
+owner. Citizens sends the statements since tranche 3c (2026-11-13): Settings
+holds the instance URL and the key, the push runs as a job, the conversation
+id and the three links are stored on the assembly and each statement keeps
+its `tid`.
+
 ## What the bridge must provide
 
 1. Import a `statements.json` (or CSV) and create a Polis conversation with
