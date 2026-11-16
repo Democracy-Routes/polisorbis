@@ -1,7 +1,7 @@
 {{!-- Copyright (C) 2012-present, The Authors. This program is free software: you can redistribute it and/or  modify it under the terms of the GNU Affero General Public License, version 3, as published by the Free Software Foundation. This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY; without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the GNU Affero General Public License for more details. You should have received a copy of the GNU Affero General Public License along with this program.  If not, see <http://www.gnu.org/licenses/>. --}}
 
 
-<div id="comment_shower" class="{{#if showSwipeHint}}swipeHint{{/if}}">
+<div id="comment_shower">
 
 {{#if needSocial}}
 {{!-- ================ CONNECT FACEBOOK / TWITTER ================ --}}
@@ -316,21 +316,6 @@
         margin-bottom: 20px;
       ">
       <button
-        id="agreeButton"
-        class="reactionButton"
-        aria-label="{{s.agree}}"
-        >
-        <i class="svgIcon" style="
-          display: inline-block;
-          position: relative;
-          margin-inline-end: 2px;
-          top: 5px;
-          width: 22px;
-          fill: #2ecc71;
-          ">{{> iconFaCircleCheck}}</i>
-        {{s.agree}}
-      </button>
-      <button
         id="disagreeButton"
         class="reactionButton"
         aria-label="{{s.disagree}}"
@@ -344,6 +329,21 @@
           fill: #e74c3c;
           ">{{> iconFaBan}}</i>
         {{s.disagree}}
+      </button>
+      <button
+        id="agreeButton"
+        class="reactionButton"
+        aria-label="{{s.agree}}"
+        >
+        <i class="svgIcon" style="
+          display: inline-block;
+          position: relative;
+          margin-inline-end: 2px;
+          top: 5px;
+          width: 22px;
+          fill: #2ecc71;
+          ">{{> iconFaCircleCheck}}</i>
+        {{s.agree}}
       </button>
       <button
         id="passButton"
@@ -375,7 +375,6 @@
 {{/if}}  {{!-- /needSocial --}}
 
 
-{{#if showSwipeHint}}<p class="swipeCaption" aria-hidden="true">{{s.swipeHint}}</p>{{/if}}
 
 <div id="hereIsNextStatementLabel" style="display: none" class="screen-reader-text" role="alert">{{s.hereIsNextStatement}}</div>
 

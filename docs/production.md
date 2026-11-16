@@ -83,7 +83,9 @@ everywhere; otherwise "Group A", "Group B".
 
 On a phone (body up to 600px) opened directly, not inside an iframe, the
 voting page runs in "app mode" since 2026-10-30 (swipe right to agree, left
-to disagree, with a one-time hint; the buttons still work and, since
+to disagree; Disagree is the left button and Agree the right one, like
+the swipe; on every load the first statement runs a short hint showing both
+ways to vote; the buttons still work and, since
 2026-11-13, send the card off the same way; while dragging, the card tilts,
 tints and shows an Agree or Disagree stamp, and two decorative slivers under
 it make a deck; the next statement is not prefetched): the topic on one line, a

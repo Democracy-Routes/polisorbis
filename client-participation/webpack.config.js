@@ -160,6 +160,7 @@ module.exports = (env, options) => {
         filename: 'index.html',
         templateParameters: {
           versionString: pkg.version,
+          buildId: Date.now().toString(36), // cache-busts css/polis.css, whose name is fixed and whose Cache-Control is one year
           fbAppId: fbAppId,
           gaTrackingId: gaTrackingId
         }

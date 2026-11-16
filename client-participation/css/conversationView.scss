@@ -1401,8 +1401,6 @@ body.appMode {
     &--agree { left: 18px; color: $agree-text; border-color: $agree-text; transform: rotate(-14deg) scale(.9); }
     &--disagree { right: 18px; color: $disagree-text; border-color: $disagree-text; transform: rotate(14deg) scale(.9); }
   }
-  [dir="rtl"] .swipeStamp--agree { left: auto; right: 18px; }
-  [dir="rtl"] .swipeStamp--disagree { right: auto; left: 18px; }
   .swiping .swipeStamp { transition: none; }
   .swipeRight .swipeStamp--agree {
     opacity: calc(var(--swipe-p, 0) * 1.1);
@@ -1412,33 +1410,56 @@ body.appMode {
     opacity: calc(var(--swipe-p, 0) * 1.1);
     transform: rotate(14deg) scale(calc(.9 + var(--swipe-p, 0) * .1));
   }
-  .swipeHint .swipeStamp--agree { animation: stampBlinkAgree 1100ms ease-in-out 700ms 1; }
-  .swipeHint .swipeStamp--disagree { animation: stampBlinkDisagree 1100ms ease-in-out 700ms 1; }
+  /* The load-time hint: one choreography of 1600ms after 700ms, shared by
+     the card (swipeNudge), the stamps, the tint and the two buttons, so the
+     percentages line up: 0-50% the agree side, 50-100% the disagree side. */
+  .swipeHint .swipeStamp--agree { animation: stampBlinkAgree 1600ms ease-in-out 700ms 1; }
+  .swipeHint .swipeStamp--disagree { animation: stampBlinkDisagree 1600ms ease-in-out 700ms 1; }
+  #comment_shower.swipeHint::after { animation: hintTint 1600ms ease-in-out 700ms 1; }
+  .swipeHint #agreeButton { animation: hintBtnAgree 1600ms ease-in-out 700ms 1; }
+  .swipeHint #disagreeButton { animation: hintBtnDisagree 1600ms ease-in-out 700ms 1; }
   .swipeCaption {
     display: block;
     text-align: center;
     font-size: 13px;
     color: $muted;
     margin: 6px 0 0;
-    animation: swipeCaptionFade 6s ease-in 1 forwards;
+    animation: swipeCaptionFade 8s ease-in 1 forwards;
   }
 }
+/* The buttons keep Disagree on the left and Agree on the right in every
+   language: the swipe directions do not flip with the text direction. */
+[dir="rtl"] .reactionButtons { direction: ltr; }
 @keyframes swipeNudge {
-  0% { transform: translateX(0) rotate(0); }
-  22% { transform: translateX(26px) rotate(1.3deg); }
-  44% { transform: translateX(0) rotate(0); }
-  66% { transform: translateX(-26px) rotate(-1.3deg); }
-  100% { transform: translateX(0) rotate(0); }
+  0%, 50%, 100% { transform: translateX(0) rotate(0); }
+  25% { transform: translateX(28px) rotate(1.5deg); }
+  75% { transform: translateX(-28px) rotate(-1.5deg); }
 }
 @keyframes stampBlinkAgree {
-  0%, 6% { opacity: 0; }
-  22% { opacity: .9; }
-  40%, 100% { opacity: 0; }
+  0%, 5% { opacity: 0; }
+  25% { opacity: .9; }
+  45%, 100% { opacity: 0; }
 }
 @keyframes stampBlinkDisagree {
-  0%, 50% { opacity: 0; }
-  66% { opacity: .9; }
-  84%, 100% { opacity: 0; }
+  0%, 55% { opacity: 0; }
+  75% { opacity: .9; }
+  95%, 100% { opacity: 0; }
+}
+@keyframes hintTint {
+  0% { background-color: $agree-bg; opacity: 0; }
+  25% { background-color: $agree-bg; opacity: .45; }
+  50% { background-color: $agree-bg; opacity: 0; }
+  50.1% { background-color: $disagree-bg; opacity: 0; }
+  75% { background-color: $disagree-bg; opacity: .45; }
+  100% { background-color: $disagree-bg; opacity: 0; }
+}
+@keyframes hintBtnAgree {
+  0%, 50%, 100% { transform: scale(1); box-shadow: none; }
+  25% { transform: scale(1.07); box-shadow: 0 6px 16px rgba(22, 101, 52, 0.3); }
+}
+@keyframes hintBtnDisagree {
+  0%, 50%, 100% { transform: scale(1); box-shadow: none; }
+  75% { transform: scale(1.07); box-shadow: 0 6px 16px rgba(153, 27, 27, 0.3); }
 }
 @keyframes dealIn {
   from { transform: translateY(10px) scale(.965); opacity: .6; }
@@ -1462,6 +1483,7 @@ body.appMode {
   body.appMode #readReactView > .custom_gutter.lightPanel > div::before,
   body.appMode #readReactView > .custom_gutter.lightPanel > div::after { transition: none; }
   body.appMode .swipeStamp { animation: none !important; transition: none; }
+  body.appMode #comment_shower::after, body.appMode .swipeHint #agreeButton, body.appMode .swipeHint #disagreeButton { animation: none !important; }
   body.appMode .swipeStamp--agree, body.appMode .swipeStamp--disagree { transform: none; }
   body.appMode .swipeCaption { animation: none; }
 }

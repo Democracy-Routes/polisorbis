@@ -54,14 +54,11 @@ module.exports = Handlebones.ModelView.extend({
   // --swipe-p: progress to the vote threshold); the CSS draws the tint and
   // the Agree/Disagree stamps from them. A vote, by swipe or by button,
   // sends the card off screen (flyOut) and the next render deals the new
-  // card in; two decorative slivers under the card make the deck. A
-  // first-time hint (CSS nudge + caption) shows until the first vote.
-  swipeHintSeen: function() {
-    try { return window.localStorage.getItem("polisSwipeHintSeen") === "1"; } catch (e) { return true; }
-  },
-  markSwipeHintSeen: function() {
-    try { window.localStorage.setItem("polisSwipeHintSeen", "1"); } catch (e) { /* private mode */ }
-  },
+  // card in; two decorative slivers under the card make the deck. On every
+  // page load the first statement runs a short hint (CSS choreography on
+  // the class swipeHint: the card nudges each way, the stamps, the tint and
+  // the matching button light up) with a caption until the first vote.
+  hintDone: false,
   isAppMode: function() {
     return document.body.classList.contains("appMode");
   },
@@ -108,7 +105,20 @@ module.exports = Handlebones.ModelView.extend({
     setTimeout(function() { el.classList.remove("swipeBack"); }, 340);
   },
   // After the render that follows a vote: the new card deals in.
+  // The load-time hint is decided after the render, one tick later: the
+  // first card renders in the same task that switches app mode on, so the
+  // template context cannot know yet.
+  maybeShowHint: function() {
+    if (this.hintDone || !this.isAppMode()) return;
+    var card = this.$("#comment_shower");
+    if (!card.length || !this.$("#agreeButton").length || !this.$(".voteText").length) return;
+    this.hintDone = true;
+    card.addClass("swipeHint");
+    card.append($("<p>", { "class": "swipeCaption", "aria-hidden": "true", text: Strings.swipeHint }));
+  },
   afterCardRender: function() {
+    var that = this;
+    setTimeout(function() { that.maybeShowHint(); }, 0);
     if (!this.cardBusy) return;
     this.cardBusy = false;
     this.el.classList.remove("dealing");
@@ -151,6 +161,21 @@ module.exports = Handlebones.ModelView.extend({
       dragging = false; canceled = false; buzzed = false; width = box.width || 1; t0 = Date.now();
       card.classList.remove("swipeHint", "swipeBack");
     });
+    // On touch screens the browser claims a drag as a scroll after the first
+    // move and ends the pointer events with pointercancel, even with
+    // touch-action: pan-y, so the card never moved on phones. Preventing the
+    // default of horizontal touch moves keeps the pointer events coming;
+    // vertical moves stay native (the statement text scrolls). The listener
+    // must be non-passive and not on document/body (Chrome makes those passive).
+    var touchX = 0, touchY = 0;
+    this.el.addEventListener("touchstart", function(e) {
+      if (e.touches.length === 1) { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; }
+    }, { passive: true });
+    this.el.addEventListener("touchmove", function(e) {
+      if (!card || canceled || e.touches.length !== 1) return;
+      var tdx = e.touches[0].clientX - touchX, tdy = e.touches[0].clientY - touchY;
+      if (Math.abs(tdx) > Math.abs(tdy)) { e.preventDefault(); }
+    }, { passive: false });
     $(document).on("pointermove.polisSwipe", function(e) {
       if (!card || canceled) return;
       dx = e.clientX - startX; dy = e.clientY - startY;
@@ -186,7 +211,6 @@ module.exports = Handlebones.ModelView.extend({
   context: function() {
     var ctx = Handlebones.ModelView.prototype.context.apply(this, arguments);
     ctx.iOS = iOS;
-    ctx.showSwipeHint = document.body.classList.contains("appMode") && !this.swipeHintSeen() && !ctx.empty && !ctx.shouldMod && !ctx.needSocial;
     ctx.customStyles = "";
     // if (ctx.txt && ctx.txt.length < 30) {
     //   ctx.customStyles += "text-align: center; ";
@@ -454,7 +478,7 @@ module.exports = Handlebones.ModelView.extend({
     var votesByMe = this.votesByMe = options.votesByMe;
     var thatView = this;
     this.setupSwipe();
-    eb.on(eb.vote, function onFirstVote() { thatView.markSwipeHintSeen(); eb.off(eb.vote, onFirstVote); });
+    eb.on(eb.vote, function onFirstVote() { thatView.hintDone = true; eb.off(eb.vote, onFirstVote); });
     var votesByMeFetched = $.Deferred();
     votesByMeFetched.then(function() {
       if (votesByMe.size() > 0) {

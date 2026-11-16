@@ -3,6 +3,11 @@
 Citizen-polis-orbis: newest first. The PolisOrbis changelog this
 repository started from is at the bottom.
 
+## 2026-11-14
+- Voting page on phones: Disagree is now the left button and Agree the right one, matching the swipe directions. The load-time hint runs on every page load (not once per browser) and shows both ways to vote: the card nudges right and left with the stamp, the tint and the matching button lighting up, under a caption.
+- Fixed: on touch screens the browser took a horizontal drag of the card for a scroll after the first move and cancelled the pointer events, so the card did not follow the finger (mouse drags in the browser checks never showed it). Horizontal touch moves now prevent the browser's default; vertical ones still scroll the statement.
+- Fixed: the participation stylesheet `css/polis.css` has a fixed name and a one-year cache lifetime, so phones kept the old stylesheet with the new script after a deploy (yesterday's swipe redesign showed no movement on such phones). The page now links it with a per-build query string.
+
 ## 2026-11-13
 - `GET /api/v3/citizens/ping`, same `Authorization: Bearer <api key>` as the import: answers the key's owner e-mail and the instance URL. It is what Citizens' Settings "Test connection" calls (Citizens 0.9, tranche 3c).
 - Swipe voting on phones redesigned: a card deck (two decorative slivers, the next statement is not prefetched), Agree/Disagree stamps and a tint that grow with the drag, the card pivots the way the finger pulls it, a fling exits faster, the old card no longer snaps back to the centre before the next one appears, the buttons use the same exit animation, and no second vote can be sent while a card is leaving.
