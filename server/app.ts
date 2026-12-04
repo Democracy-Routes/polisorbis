@@ -146,6 +146,8 @@ helpersInitialized.then(
             handle_POST_comments_bulk,
             handle_POST_citizens_import,
             handle_GET_citizens_ping,
+            handle_GET_citizens_results,
+            handle_GET_citizens_clusters,
             handle_GET_listed_conversations,
             handle_GET_ai_status,
             handle_POST_ai_draft_statements,
@@ -805,6 +807,20 @@ helpersInitialized.then(
             "/api/v3/citizens/ping",
             auth(assignToP),
             handle_GET_citizens_ping
+        );
+
+        // Aggregate results for a conversation owned by the API key's owner.
+        app.get(
+            "/api/v3/citizens/results/:conversation_id",
+            auth(assignToP),
+            handle_GET_citizens_results
+        );
+
+        // Consented xid-to-opinion-group links, owner only; no votes or profiles.
+        app.get(
+            "/api/v3/citizens/clusters/:conversation_id",
+            auth(assignToP),
+            handle_GET_citizens_clusters
         );
 
         // Open conversations an organizer chose to show on the home page (routes/listedConversations.ts).

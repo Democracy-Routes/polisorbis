@@ -12,12 +12,14 @@ export const MAX_STATEMENT_LENGTH = 400;
 export const MAX_TOPIC_LENGTH = 1000;
 export const MAX_DESCRIPTION_LENGTH = 50000;
 export const CONTEXT_PREFIX = "citizens:";
+export const CYCLE_ID_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_-]{0,79}$/;
 const LANGUAGES = ["en", "it", "de", "fr", "es"];
 
 export type ImportRequest = {
   topic: string;
   description: string;
   language: string | null;
+  cycleId: string | null;
   context: string;
   strictModeration: boolean;
   reuse: boolean;
@@ -47,6 +49,10 @@ export function contextFor(assemblyName: string): string {
   return (CONTEXT_PREFIX + assemblyName.trim().replace(/\s+/g, " ")).slice(0, 990);
 }
 
+export function contextForCycle(cycleId: string): string {
+  return CONTEXT_PREFIX + "cycle:" + cycleId;
+}
+
 export function validateImport(body: any): Validation {
   const errors: ValidationError[] = [];
   if (!isObject(body)) {
@@ -63,6 +69,14 @@ export function validateImport(body: any): Validation {
   let language: string | null = null;
   if (typeof assembly.language === "string" && LANGUAGES.indexOf(assembly.language.toLowerCase()) >= 0) {
     language = assembly.language.toLowerCase();
+  }
+  let cycleId: string | null = null;
+  if (body.cycle_id !== undefined && body.cycle_id !== null) {
+    if (typeof body.cycle_id !== "string" || !CYCLE_ID_PATTERN.test(body.cycle_id)) {
+      errors.push({ field: "cycle_id", reason: "1-80 ASCII letters, digits, underscores or hyphens; must start with a letter or digit" });
+    } else {
+      cycleId = body.cycle_id;
+    }
   }
 
   let topic = name;
@@ -87,8 +101,12 @@ export function validateImport(body: any): Validation {
   if (reuse === null) errors.push({ field: "reuse", reason: "true or false" });
 
   const statements: Array<{ position: number; statement: string }> = [];
-  if (!Array.isArray(body.statements) || body.statements.length === 0) {
-    errors.push({ field: "statements", reason: "a non-empty array" });
+  if (!Array.isArray(body.statements)) {
+    errors.push({ field: "statements", reason: "an array" });
+  } else if (body.statements.length === 0 && cycleId === null) {
+    // Empty starts exist only for an explicit cycle; legacy imports keep the
+    // original non-empty requirement.
+    errors.push({ field: "statements", reason: "a non-empty array without cycle_id" });
   } else if (body.statements.length > MAX_STATEMENTS) {
     errors.push({ field: "statements", reason: "at most " + MAX_STATEMENTS + " statements" });
   } else {
@@ -118,7 +136,8 @@ export function validateImport(body: any): Validation {
       topic,
       description,
       language,
-      context: contextFor(name),
+      cycleId,
+      context: cycleId === null ? contextFor(name) : contextForCycle(cycleId),
       strictModeration: strictModeration as boolean,
       reuse: reuse as boolean,
       statements,

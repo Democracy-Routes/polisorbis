@@ -100,6 +100,7 @@ export function makeHandlePostCitizensImport(h: Helpers) {
       const base = h.getServerNameWithProtocol(req);
       res.json({
         conversation_id,
+        cycle_id: request.cycleId,
         url: base + "/" + conversation_id,
         moderation_url: base + "/m/" + conversation_id,
         report_url: report_id ? base + "/report/" + report_id : null,

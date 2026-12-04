@@ -8,7 +8,7 @@
 
 services:
   server:
-    image: citizens-polis/server:1.5.0-dr1
+    image: citizens-polis/server:1.5.0-dr2
     restart: unless-stopped
     mem_limit: 512m
     memswap_limit: 512m

@@ -111,6 +111,8 @@ import logger from "./utils/logger";
 import { makeHandlePostCommentsBulk } from "./routes/commentsBulk";
 import { makeHandlePostCitizensImport } from "./routes/citizensImport";
 import { makeHandleGetCitizensPing } from "./routes/citizensPing";
+import { makeHandleGetCitizensResults } from "./routes/citizensResults";
+import { makeHandleGetCitizensClusters } from "./routes/citizensClusters";
 import { makeHandleGetListedConversations } from "./routes/listedConversations";
 import { makeHandleGetAiStatus, makeHandlePostAiDraftStatements } from "./routes/aiDraft";
 
@@ -7209,6 +7211,12 @@ Email verified! You can close this tab or hit the back button.
 
     // The "Test connection" of Citizens' Settings (routes/citizensPing.ts).
     const handle_GET_citizens_ping = makeHandleGetCitizensPing({ pgQueryP, getServerNameWithProtocol });
+
+    // Aggregate results for Citizens (routes/citizensResults.ts).
+    const handle_GET_citizens_results = makeHandleGetCitizensResults({ pgQueryP_readOnly, getPca });
+    const handle_GET_citizens_clusters = makeHandleGetCitizensClusters({
+        pgQueryP_readOnly, getPca, getBidIndexToPidMapping, getXids,
+    });
 
     // AI statement drafting (routes/aiDraft.ts).
     const handle_GET_ai_status = makeHandleGetAiStatus(Config.ai);
@@ -15075,6 +15083,8 @@ Thanks for using Polis!
         handle_POST_comments_bulk,
         handle_POST_citizens_import,
         handle_GET_citizens_ping,
+        handle_GET_citizens_results,
+        handle_GET_citizens_clusters,
         handle_GET_listed_conversations,
         handle_GET_ai_status,
         handle_POST_ai_draft_statements,

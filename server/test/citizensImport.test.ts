@@ -4,10 +4,12 @@
 import {
   MAX_STATEMENTS,
   contextFor,
+  contextForCycle,
   findPersonalData,
   findPersonalDataIn,
   validateImport,
 } from "../src/utils/citizensImport";
+import { makeHandlePostCitizensImport } from "../src/routes/citizensImport";
 
 const good = () => ({
   schema: "citizens.statement-seeds/1",
@@ -42,6 +44,30 @@ describe("validateImport", () => {
     expect(v.request.strictModeration).toBe(true);
     expect(v.request.reuse).toBe(false);
   });
+
+  it("uses a strict cycle id instead of the name for context and permits an empty start", () => {
+    const first = validateImport({ ...good(), cycle_id: "cycle-one_1", statements: [] });
+    const second = validateImport({ ...good(), cycle_id: "cycle-two_2", statements: [] });
+    expect(first.ok).toBe(true);
+    expect(second.ok).toBe(true);
+    if (!first.ok || !second.ok) return;
+    expect(first.request.cycleId).toBe("cycle-one_1");
+    expect(first.request.context).toBe("citizens:cycle:cycle-one_1");
+    expect(first.request.statements).toEqual([]);
+    expect(second.request.context).toBe("citizens:cycle:cycle-two_2");
+    expect(first.request.context).not.toBe(second.request.context);
+    expect(contextForCycle("abc")).toBe("citizens:cycle:abc");
+    expect(validateImport({ ...good(), statements: [] }).ok).toBe(false);
+  });
+
+  it.each([ "", " leading", "trailing ", "has space", "slash/id", "é", "x".repeat(81), 42, true ])(
+    "rejects an invalid cycle id: %s",
+    (cycle_id) => {
+      const v = validateImport({ ...good(), cycle_id });
+      expect(v.ok).toBe(false);
+      if (!v.ok) expect(v.errors.map((e) => e.field)).toContain("cycle_id");
+    },
+  );
 
   it("rejects a wrong schema", () => {
     const v = validateImport({ ...good(), schema: "citizens.statement-seeds/2" });
@@ -91,6 +117,77 @@ describe("contextFor", () => {
   it("normalises whitespace and keeps within the column", () => {
     expect(contextFor("  Assemblea   sul\ncentro ")).toBe("citizens:Assemblea sul centro");
     expect(contextFor(new Array(2000).join("a")).length).toBe(990);
+  });
+});
+
+describe("cycle-scoped imports", () => {
+  function harness() {
+    const conversations: Array<{ zid: number; owner: number; context: string }> = [];
+    const handler = makeHandlePostCitizensImport({
+      pgQueryP: async (query: string, params: any[]) => {
+        if (query.includes("select zid from conversations")) {
+          return conversations
+            .filter((c) => c.owner === params[0] && c.context === params[1])
+            .map((c) => ({ zid: c.zid }));
+        }
+        if (query.includes("select report_id from reports")) return [{ report_id: "r1" }];
+        if (query.includes("INSERT INTO COMMENTS")) return [{ tid: 0 }];
+        throw new Error("Unexpected query: " + query);
+      },
+      insertConversation: async (uid: number, fields: any) => {
+        const zid = conversations.length + 1;
+        conversations.push({ zid, owner: uid, context: fields.context });
+        return zid;
+      },
+      generateAndRegisterZinvite: async () => undefined,
+      getZinvite: async (zid: number) => "conv" + zid,
+      createReport: async () => "r1",
+      getServerNameWithProtocol: () => "https://polis.example",
+      getPidPromise: async () => 1,
+      addParticipant: async () => [{ pid: 1 }],
+      commentExists: async () => false,
+      detectLanguage: async () => ({ language: "en", confidence: 1 }),
+      updateLastInteractionTimeForConversation: () => undefined,
+      modOk: 1,
+    });
+    return { handler, conversations };
+  }
+
+  async function call(handler: any, body: any, uid = 7) {
+    const res: any = {
+      statusCode: 200,
+      body: null,
+      status(code: number) { this.statusCode = code; return this; },
+      json(payload: any) { this.body = payload; return this; },
+      writeHead(code: number) { this.statusCode = code; return this; },
+      end(payload: any) { this.body = payload; return this; },
+    };
+    await handler({ p: { uid }, body }, res);
+    expect(res.statusCode).toBe(200);
+    return res.body;
+  }
+
+  it("separates same-name cycles, reuses retries, and scopes reuse to the key owner", async () => {
+    const { handler, conversations } = harness();
+    const body = { ...good(), statements: [] };
+    const first = await call(handler, { ...body, cycle_id: "cycle-one" });
+    const retry = await call(handler, { ...body, cycle_id: "cycle-one" });
+    const second = await call(handler, { ...body, cycle_id: "cycle-two" });
+    const otherOwner = await call(handler, { ...body, cycle_id: "cycle-one" }, 99);
+    expect(first.created).toBe(true);
+    expect(retry).toMatchObject({ created: false, conversation_id: first.conversation_id, cycle_id: "cycle-one" });
+    expect(second.conversation_id).not.toBe(first.conversation_id);
+    expect(otherOwner.conversation_id).not.toBe(first.conversation_id);
+    expect(conversations.map((c) => c.context)).toEqual([
+      "citizens:cycle:cycle-one", "citizens:cycle:cycle-two", "citizens:cycle:cycle-one",
+    ]);
+  });
+
+  it("keeps legacy name-based reuse unchanged", async () => {
+    const { handler } = harness();
+    const first = await call(handler, good());
+    const retry = await call(handler, good());
+    expect(retry).toMatchObject({ created: false, conversation_id: first.conversation_id, cycle_id: null });
   });
 });
 

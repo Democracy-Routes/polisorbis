@@ -3,6 +3,11 @@
 Citizen-polis-orbis: newest first. The PolisOrbis changelog this
 repository started from is at the bottom.
 
+## 2026-12-03
+- `GET /api/v3/citizens/clusters/:conversation_id` is an owner-authenticated `citizens.polis-clusters/1` export for consented participant links: conversation/cycle ids, calculation status/tick, xid/group assignments and ungrouped xids only. It reuses existing PCA/bid mappings, returns 202 when math is incomplete, uses indistinguishable 404 for missing/wrong-owner conversations, and neither exposes votes/profiles nor enables an xid whitelist.
+- `POST /api/v3/citizens/import` accepts a strict optional `cycle_id` (1–80 ASCII letters/digits/`_`/`-`). Cycle imports reuse by API-key owner plus `citizens:cycle:<id>`, not assembly name, so same-name cycles stay separate and retries remain idempotent. A valid cycle may start with `statements: []`; legacy imports keep name-based reuse and require statements. Responses echo `cycle_id`.
+- `GET /api/v3/citizens/results/:conversation_id` exports the versioned `citizens.polis-results/1` aggregate result for a conversation owned by the Bearer API key's owner: participation and current vote totals, statement counts, Polis consensus, opinion-group sizes and votes, representative statements, and group-informed consensus. Missing and cross-owner conversations return the same 404; math that is absent, empty or incomplete returns an explicit 202 `not_ready` response. No individual votes, participant identifiers or cluster membership are exported.
+
 ## 2026-11-14
 - Voting page on phones: Disagree is now the left button and Agree the right one, matching the swipe directions. The load-time hint runs on every page load (not once per browser) and shows both ways to vote: the card nudges right and left with the stamp, the tint and the matching button lighting up, under a caption.
 - Fixed: on touch screens the browser took a horizontal drag of the card for a scroll after the first move and cancelled the pointer events, so the card did not follow the finger (mouse drags in the browser checks never showed it). Horizontal touch moves now prevent the browser's default; vertical ones still scroll the statement.

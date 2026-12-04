@@ -127,7 +127,8 @@ the `statements.json` export **unchanged**, with optional extra fields:
   "topic": "optional, default: assembly.name",
   "description": "optional, shown under the title, default empty",
   "strict_moderation": false,
-  "reuse": true
+  "reuse": true,
+  "cycle_id": "optional-stable-cycle-uuid"
 }
 ```
 
@@ -136,6 +137,7 @@ Response 200:
 ```json
 {
   "conversation_id": "3hjm3feewj",
+  "cycle_id": "optional-stable-cycle-uuid",
   "url": "https://polis.democracyroutes.com/3hjm3feewj",
   "moderation_url": "https://polis.democracyroutes.com/m/3hjm3feewj",
   "report_url": "https://polis.democracyroutes.com/report/r…",
@@ -158,7 +160,15 @@ Rules:
   existing conversation (`created: false`) and adds only statements whose
   text is new (`skipped_duplicate` counts the rest). Retrying after a
   network error is safe. `reuse: false` forces a new conversation.
-- Limits: 1–200 statements, each 1–400 characters after trimming; the
+- Optional `cycle_id` is 1–80 ASCII letters, digits, `_` or `-`, starting with a
+  letter or digit. With it, reuse is scoped by API-key owner and
+  `conversations.context = citizens:cycle:<cycle_id>` instead of the assembly
+  name. Retries of that cycle return its conversation, and same-name cycles
+  cannot collide. The response echoes `cycle_id` (null on legacy imports).
+  A call with a valid cycle may use `statements: []` to start a conversation
+  before statement generation. Without `cycle_id`, the existing normalized-name
+  context and non-empty statement requirement are unchanged.
+- Limits: 1–200 statements (0 only for the cycle start above), each 1–400 characters after trimming; the
   whole call is refused with 400 `polis_err_citizens_import_invalid` and a
   `details` list (`field`, `reason`) if any is out of range.
 - No personal data: a statement containing an e-mail address, a phone
@@ -182,6 +192,117 @@ holds the instance URL and the key, the push runs as a job, the conversation
 id and the three links are stored on the assembly and each statement keeps
 its `tid`.
 
+## The results call (Polis side, done 2026-12-03)
+
+`GET https://polis.democracyroutes.com/api/v3/citizens/results/:conversation_id`,
+with the same `Authorization: Bearer <api key>` as the import. The conversation
+must belong to the key's owner. A missing conversation and another owner's
+conversation both return 404 `polis_err_citizens_results_not_found`, so the
+route does not disclose whether another owner has that id. No key returns 401;
+an invalid key returns 403.
+
+A ready response is HTTP 200, with schema `citizens.polis-results/1`:
+
+```json
+{
+  "schema": "citizens.polis-results/1",
+  "conversation": {"id": "3hjm3feewj", "topic": "Assemblea sul centro storico"},
+  "generated_at": "2026-12-03T10:00:00.000Z",
+  "calculation": {"status": "ready", "math_tick": 12},
+  "participation": {"participants": 120, "voters": 100, "voters_in_analysis": 85},
+  "votes": {"total": 900, "agree": 500, "disagree": 250, "pass": 150},
+  "statements": [
+    {"tid": 0, "text": "Il comune dovrebbe pubblicare il bilancio.",
+     "agree": 80, "disagree": 10, "pass": 10,
+     "group_informed_consensus": 0.82}
+  ],
+  "groups": [
+    {"id": 0, "size": 45,
+     "statements": [
+       {"tid": 0, "agree": 40, "disagree": 2, "pass": 3,
+        "representative": {
+          "direction": "agree", "n_success": 40, "n_trials": 45,
+          "p_success": 0.89, "p_test": 0.01, "repness": 0.7,
+          "repness_test": 0.8, "best_agree": true
+        }}
+     ]}
+  ],
+  "consensus": {
+    "agree": [
+      {"tid": 0, "text": "Il comune dovrebbe pubblicare il bilancio.",
+       "n_success": 80, "n_trials": 100, "p_success": 0.8, "p_test": 0.01}
+    ],
+    "disagree": []
+  }
+}
+```
+
+Fields:
+
+- `generated_at` is the response time in UTC. `calculation.math_tick` identifies
+  the Polis math result used, not the response time.
+- `participants` is the conversation's participant count; `voters` is the
+  number with at least one current vote; `voters_in_analysis` is the sum of the
+  opinion-group sizes (participants who voted enough to enter the math).
+- `votes` counts each participant's latest vote per statement. `statements`
+  contains the moderated-in statements shown in the report, in ascending `tid`
+  order, with those same current agree/disagree/pass counts.
+- `group_informed_consensus` is Polis's group-aware consensus score, or null if
+  unavailable. `consensus.agree` and `consensus.disagree` are the statements
+  selected by Polis's consensus calculation, with its success/trial counts and
+  probabilities.
+- `groups` uses Polis's numeric group ids and sizes. Each group's `statements`
+  list has its aggregate counts for every exported statement. Group counts cover
+  only participants included in the math, so they need not add up to the overall
+  statement counts. `representative` is null unless Polis selected the statement
+  as representative of that group; otherwise it carries the existing
+  representativeness direction, counts, probabilities, scores and `best_agree`
+  marker. No clustering is recomputed by this route.
+
+If no usable math exists yet (including an empty or partial result), the route
+returns HTTP 202 with the same schema and `calculation: {"status":
+"not_ready", "math_tick": null}`. Current participation, vote and statement
+counts are still returned; every `group_informed_consensus` is null, `groups`
+is empty, both consensus lists are empty, and `voters_in_analysis` is zero.
+Citizens can retry later. Unexpected server failures return 500
+`polis_err_citizens_results`.
+
+This is an aggregate-only export. It never includes individual votes, e-mail
+addresses, cookies, user/participant ids, xids, raw vote matrices, base
+clusters, or participant-to-group mappings.
+
+## The cluster-link call (Polis side, done 2026-12-03)
+
+For explicitly consented participant links, `GET
+https://polis.democracyroutes.com/api/v3/citizens/clusters/:conversation_id`
+uses the same Bearer API key and owner check. Missing and wrong-owner
+conversations return the same 404 `polis_err_citizens_clusters_not_found`.
+Ready math returns HTTP 200:
+
+```json
+{
+  "schema": "citizens.polis-clusters/1",
+  "conversation_id": "3hjm3feewj",
+  "cycle_id": "optional-cycle-uuid",
+  "calculation": {"status": "ready", "math_tick": 12},
+  "assignments": [{"xid": "participant-voting-code", "group_id": 0}],
+  "ungrouped": ["linked-code-not-in-an-opinion-group"]
+}
+```
+
+`cycle_id` comes from the `citizens:cycle:` import context and is null for a
+legacy conversation. Incomplete math or an unavailable bid/participant mapping
+returns HTTP 202 with `calculation.status = not_ready`, null `math_tick`, and
+empty assignments/ungrouped lists. The route reads the existing PCA and
+bid-to-participant data; it does not calculate clusters.
+
+The response contains no individual votes, vote history, emails, names,
+profiles, cookies, participant ids or raw matrices. It does not enable an xid
+whitelist: anonymous voting and voting without a personal link remain allowed.
+Citizens issues random xids only after explicit consent, stores their hashes
+plus an encrypted vault value, and uses the returned assignments for optional
+table previews.
+
 ## What the bridge must provide
 
 1. Import a `statements.json` (or CSV) and create a Polis conversation with
@@ -192,9 +313,10 @@ its `tid`.
    from the first import.
 3. A record, per assembly, of conversation id, URL, import time and the
    statements sent, so Citizens can later ask for it.
-4. Later: export of Polis results for an assembly in a documented JSON
-   (consensus statements, group-informed statements, participation counts)
-   that Citizens can import into its report.
+4. Export of Polis results for an assembly in the documented
+   `citizens.polis-results/1` JSON above (consensus statements, group-informed
+   statements, participation counts), ready for Citizens to import into its
+   report.
 
 ## Questions for the Citizens side
 
